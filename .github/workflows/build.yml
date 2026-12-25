@@ -85,13 +85,23 @@ jobs:
           if "server" in v_data["downloads"]:
               urllib.request.urlretrieve(v_data["downloads"]["server"]["url"], vdir / "26.3-server.jar")
 
-          for lib in v_data.get("libraries", []):
-              art = lib.get("downloads", {}).get("artifact")
-              if art:
-                  lp = base / "libraries" / art["path"]
+              for lib in v_data.get("libraries", []):
+              dl = lib.get("downloads", {})
+              items = []
+              if "artifact" in dl:
+                  items.append((dl["artifact"]["path"], dl["artifact"]["url"]))
+              for cls in dl.get("classifiers", {}).values():
+                  items.append((cls["path"], cls["url"]))
+              if not items and "name" in lib:
+                  g, a, v = lib["name"].split(":")[:3]
+                  p = f"{g.replace('.', '/')}/{a}/{v}/{a}-{v}.jar"
+                  items.append((p, "https://libraries" + chr(46) + "minecraft" + chr(46) + f"net/{p}"))
+              for rel_path, url in items:
+                  lp = base / "libraries" / rel_path
                   lp.parent.mkdir(parents=True, exist_ok=True)
                   if not lp.exists():
-                      urllib.request.urlretrieve(art["url"], lp)
+                      urllib.request.urlretrieve(url, lp)
+
 
           idx = v_data["assetIndex"]
           idx_path = base / "assets" / "indexes" / f"{idx['id']}.json"
