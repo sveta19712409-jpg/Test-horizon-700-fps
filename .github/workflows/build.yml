@@ -64,8 +64,8 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
           rustup show
           rustup target add aarch64-linux-android
-          - name: Download official 26.3 files and prepare engine inputs
-          run: |
+            - name: Download official 26.3 files and prepare engine inputs
+            run: |
           python3 - << 'EOF'
           import json, urllib.request
           from pathlib import Path
