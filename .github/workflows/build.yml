@@ -103,6 +103,8 @@ jobs:
                       urllib.request.urlretrieve(url, lp)
 
 
+
+
           idx = v_data["assetIndex"]
           idx_path = base / "assets" / "indexes" / f"{idx['id']}.json"
           idx_path.parent.mkdir(parents=True, exist_ok=True)
