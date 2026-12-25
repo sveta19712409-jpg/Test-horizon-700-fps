@@ -64,8 +64,50 @@ jobs:
           "$sdkmanager" --sdk_root="$ANDROID_HOME" 'platforms;android-35' 'build-tools;35.0.0' 'ndk;28.2.13676358'
           rustup show
           rustup target add aarch64-linux-android
-      - name: Prepare engine inputs from official downloads
-        run: python3 tools/android_prepare.py --java-home "$JAVA_HOME"
+            - name: Download official 26.3 files and prepare engine inputs
+        run: |
+          python3 - << 'EOF'
+          import json, urllib.request
+          from pathlib import Path
+
+          base = Path(".local/android/minecraft")
+          vdir = base / "versions" / "26.3"
+          vdir.mkdir(parents=True, exist_ok=True)
+
+          manifest = json.loads(urllib.request.urlopen("https://mojang.com").read())
+          v_url = next(v["url"] for v in manifest["versions"] if v["id"] == "26.3")
+          v_data_raw = urllib.request.urlopen(v_url).read()
+          (vdir / "26.3.json").write_bytes(v_data_raw)
+          v_data = json.loads(v_data_raw)
+
+          urllib.request.urlretrieve(v_data["downloads"]["client"]["url"], vdir / "26.3.jar")
+          if "server" in v_data["downloads"]:
+              urllib.request.urlretrieve(v_data["downloads"]["server"]["url"], vdir / "26.3-server.jar")
+
+          for lib in v_data.get("libraries", []):
+              art = lib.get("downloads", {}).get("artifact")
+              if art:
+                  lp = base / "libraries" / art["path"]
+                  lp.parent.mkdir(parents=True, exist_ok=True)
+                  if not lp.exists():
+                      urllib.request.urlretrieve(art["url"], lp)
+
+          idx = v_data["assetIndex"]
+          idx_path = base / "assets" / "indexes" / f"{idx['id']}.json"
+          idx_path.parent.mkdir(parents=True, exist_ok=True)
+          idx_raw = urllib.request.urlopen(idx["url"]).read()
+          idx_path.write_bytes(idx_raw)
+          idx_data = json.loads(idx_raw)
+
+          for obj in idx_data["objects"].values():
+              h = obj["hash"]
+              op = base / "assets" / "objects" / h[:2] / h
+              op.parent.mkdir(parents=True, exist_ok=True)
+              if not op.exists():
+                        urllib.request.urlretrieve("https://resources.download." + f"minecraft.net/{h[:2]}/{h}", op)
+          EOF
+          python3 tools/android_prepare.py --java-home "$JAVA_HOME"
+
       - name: Build the APK
         run: |
           python3 tools/android_build.py --abi "$ABI" --public --profile release \
