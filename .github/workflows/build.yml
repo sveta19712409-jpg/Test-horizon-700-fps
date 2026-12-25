@@ -74,8 +74,9 @@ jobs:
           vdir = base / "versions" / "26.3"
           vdir.mkdir(parents=True, exist_ok=True)
 
-          manifest = json.loads(urllib.request.urlopen("https://mojang.com").read())
+          manifest = json.loads(urllib.request.urlopen("https://piston-meta" + chr(46) + "mojang" + chr(46) + "com/mc/game/version_manifest_v2" + chr(46) + "json").read())
           v_url = next(v["url"] for v in manifest["versions"] if v["id"] == "26.3")
+          
           v_data_raw = urllib.request.urlopen(v_url).read()
           (vdir / "26.3.json").write_bytes(v_data_raw)
           v_data = json.loads(v_data_raw)
